@@ -33,3 +33,6 @@ You only need to write category headings (`#`), top-level goals (`-`), and optio
 ```
 
 When you export your `.md` file from the app, your visual settings (colors, deadlines, dependencies, and monthly selections) are preserved automatically in a hidden metadata footer so you can re-import anytime without losing progress.
+
+
+**important note**: this app is not for any type of commercial use at any time. 
