@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8f4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="YearTrack">
+  <meta name="application-name" content="YearTrack">
+  <link rel="apple-touch-icon" href="YearTrack.jpg">
+  <link rel="icon" type="image/jpeg" href="YearTrack.jpg">
+  <title>YearTrack</title>
+  <style>
+    :root {
+      --bg: #f7f8f4; --surface: #fff; --surface-2: #eef1e9;
+      --border: #dde3d6; --text: #17211b; --muted: #69766d;
+      --accent: #17291e; --danger: #b42318; --today: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(247,248,244,.94); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border); }
+    .header-top { min-height: 58px; display:flex; align-items:center; justify-content:space-between; gap:12px; max-width:960px; margin:auto; padding:8px 16px; }
+    .brand { display:flex; align-items:center; gap:9px; }
+    .brand-mark { width:34px; height:34px; border-radius:9px; object-fit:cover; box-shadow:0 2px 6px rgba(23,33,27,.18); }
+    .brand h1 { margin:0; font-size:19px; letter-spacing:-.02em; }
+    .header-actions { display:flex; gap:7px; }
+    .icon-btn { min-height:36px; border:1px solid var(--border); border-radius:9px; background:white; color:var(--text); padding:7px 10px; font-weight:700; }
+    .icon-btn.primary { background:var(--accent); color:white; border-color:var(--accent); }
+    .pill-bar { display:flex; gap:7px; max-width:960px; margin:auto; overflow-x:auto; padding:0 16px 9px; scrollbar-width:none; }
+    .pill-bar::-webkit-scrollbar { display:none; }
+    .pill { flex:0 0 auto; border:1px solid var(--border); border-radius:999px; background:white; color:var(--text); padding:7px 11px; font-size:13px; font-weight:700; }
+    .pill.active { background:var(--accent); color:white; border-color:var(--accent); }
+    main { max-width:960px; margin:auto; padding:14px 16px; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+    .toolbar h2 { margin:0; font-size:16px; }
+    .meta { color:var(--muted); font-size:12px; }
+    .cat-card { background:white; border:1px solid var(--border); border-radius:var(--radius); margin-bottom:12px; overflow:hidden; }
+    .cat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; cursor:pointer; font-weight:800; }
+    .cat-left { display:flex; align-items:center; gap:8px; }
+    .dot { width:9px; height:9px; border-radius:50%; }
+    .cat-body { border-top:1px solid var(--border); padding:10px; }
+    .goal { border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:9px; background:white; cursor:pointer; }
+    .goal:last-child { margin-bottom:0; }
+    .goal-row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .goal-title { font-size:14px; font-weight:800; }
+    .monthly-orphan { margin-left:20px; }
+    .badges { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+    .badge { background:var(--surface-2); color:var(--muted); border-radius:6px; padding:3px 7px; font-size:11px; font-weight:700; }
+    .pct { flex:none; background:var(--surface-2); border-radius:999px; padding:4px 8px; font-size:12px; font-weight:800; }
+    .progress { height:6px; margin-top:8px; border-radius:999px; background:var(--surface-2); overflow:hidden; }
+    .progress i { display:block; height:100%; border-radius:999px; }
+    .subs { margin:9px 0 0 10px; padding-left:10px; border-left:2px solid var(--border); display:flex; flex-direction:column; gap:7px; }
+    .sub { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 9px; cursor:pointer; }
+    .sub-row { display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:700; }
+    .sub-meta { margin-top:4px; color:var(--muted); font-size:11px; }
+    .gantt { background:white; border:1px solid var(--border); border-radius:var(--radius); overflow-x:auto; }
+    .gantt-canvas { min-width:720px; position:relative; }
+    .gantt-canvas.month { min-width:620px; }
+    .gantt-head { display:grid; border-bottom:1px solid var(--border); background:var(--surface-2); }
+    .gantt-label { text-align:center; font-size:11px; font-weight:800; color:var(--muted); padding:8px 2px; border-left:1px solid var(--border); }
+    .gantt-label:first-child { border-left:0; }
+    .lane-title { padding:8px 12px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); font-size:12px; font-weight:800; }
+    .gantt-row { height:44px; position:relative; display:flex; align-items:center; border-bottom:1px dashed var(--border); cursor:pointer; }
+    .gantt-bar { position:absolute; height:24px; border-radius:7px; display:flex; align-items:center; overflow:hidden; padding:0 8px; font-size:11px; font-weight:800; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+    .bar-fill { position:absolute; inset:0 auto 0 0; opacity:.35; }
+    .bar-label { position:relative; z-index:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .diamond { position:absolute; width:14px; height:14px; transform:translateX(-50%) rotate(45deg); border:2px solid white; border-radius:3px; z-index:3; }
+    .today-line { position:absolute; top:0; bottom:0; width:2px; background:var(--today); z-index:4; pointer-events:none; }
+    .unscheduled { padding:10px 12px; background:var(--surface-2); font-size:12px; }
+    .chip { display:inline-block; margin:4px 5px 0 0; background:white; border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-weight:700; cursor:pointer; }
+    .empty { text-align:center; color:var(--muted); padding:38px 14px; }
+    .bottom-nav { position:fixed; z-index:30; bottom:0; left:0; right:0; height:calc(62px + env(safe-area-inset-bottom)); padding:7px 8px env(safe-area-inset-bottom); display:grid; grid-template-columns:repeat(4,1fr); background:rgba(255,255,255,.96); backdrop-filter:blur(12px); border-top:1px solid var(--border); }
+    .nav-item { border:0; background:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; font-weight:800; }
+    .nav-item.active { color:var(--accent); }
+    .nav-icon { font-size:18px; line-height:18px; }
+    .backdrop { position:fixed; inset:0; z-index:40; display:none; align-items:flex-end; justify-content:center; background:rgba(23,33,27,.42); }
+    .backdrop.open { display:flex; }
+    .sheet { width:100%; max-width:600px; max-height:88vh; overflow-y:auto; background:white; border-radius:18px 18px 0 0; padding:17px 18px calc(22px + env(safe-area-inset-bottom)); }
+    .sheet-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:13px; }
+    .sheet-header h2 { margin:0; font-size:17px; }
+    .close-btn { width:31px; height:31px; border:0; border-radius:50%; background:var(--surface-2); }
+    .field { margin-bottom:11px; }
+    .field label { display:block; margin-bottom:5px; color:var(--muted); font-size:12px; font-weight:800; }
+    .field input, .field select, .field textarea { width:100%; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); padding:10px 11px; }
+    .field textarea { min-height:170px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .btn-full { width:100%; min-height:44px; border:0; border-radius:10px; background:var(--accent); color:white; font-weight:800; }
+    .btn-danger { background:#fee2e2; color:var(--danger); margin-top:8px; }
+    .swatches { display:flex; gap:7px; flex-wrap:wrap; }
+    .swatch { width:28px; height:28px; border:2px solid transparent; border-radius:50%; }
+    .swatch.selected { border-color:var(--text); transform:scale(1.08); }
+    .manage-row { display:grid; grid-template-columns:minmax(100px,1fr) 36px auto; align-items:center; gap:8px; border:1px solid var(--border); border-radius:9px; padding:7px; margin-bottom:8px; }
+    .manage-row input { min-width:0; border:0; background:var(--bg); border-radius:7px; padding:8px; }
+    .manage-row button { border:0; background:#fee2e2; color:var(--danger); border-radius:7px; padding:8px; }
+    .picker-row { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--border); }
+    .picker-row input { width:18px; height:18px; }
+    @media (max-width:600px) { .row { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand"><img class="brand-mark" src="YearTrack.jpg" alt="YearTrack"><h1>YearTrack</h1></div>
+      <div class="header-actions"><button class="icon-btn" id="md-btn">MD</button><button class="icon-btn primary" id="add-btn">+ Add</button></div>
+    </div>
+    <div class="pill-bar" id="category-pills"></div>
+  </header>
+
+  <main id="app-main"></main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="yearly"><span class="nav-icon">&#9638;</span><span>Yearly</span></button>
+    <button class="nav-item" data-tab="monthly"><span class="nav-icon">&#9711;</span><span>This Month</span></button>
+    <button class="nav-item" data-tab="gantt"><span class="nav-icon">&#9783;</span><span>Gantt</span></button>
+    <button class="nav-item" data-tab="manage"><span class="nav-icon">&#9881;</span><span>Manage</span></button>
+  </nav>
+
+  <div class="backdrop" id="task-modal"><div class="sheet"><div class="sheet-header"><h2 id="task-modal-title">Edit Item</h2><button class="close-btn" onclick="closeModal('task-modal')">&times;</button></div>
+    <input type="hidden" id="edit-task-id">
+    <div class="field"><label for="edit-title">Title</label><input id="edit-title" type="text"></div>
+    <div class="row">
+      <div class="field"><label for="edit-category">Category / Family Member</label><select id="edit-category" onchange="populateParentDropdown('', document.getElementById('edit-task-id').value)"></select></div>
+      <div class="field"><label for="edit-parent">Parent Goal</label><select id="edit-parent"><option value="">None (Top-Level Goal)</option></select></div>
+    </div>
+    <div class="field"><label for="edit-progress">Progress: <span id="progress-label">0%</span></label><input id="edit-progress" type="range" min="0" max="100" value="0" oninput="document.getElementById('progress-label').textContent=this.value+'%'" style="padding:0"></div>
+    <div class="field"><label for="edit-schedule-mode">Schedule Mode</label><select id="edit-schedule-mode" onchange="toggleScheduleFields()"><option value="unscheduled">Flexible / Yearly Direction</option><option value="deadline">Deadline Only</option><option value="range">Specific Start &amp; End Dates</option><option value="chained">Chained After Another Task</option></select></div>
+    <div class="field" id="sched-deadline"><label for="edit-deadline">Target Deadline</label><input id="edit-deadline" type="date"></div>
+    <div class="row" id="sched-range"><div class="field"><label for="edit-start">Start Date</label><input id="edit-start" type="date"></div><div class="field"><label for="edit-end">End Date</label><input id="edit-end" type="date"></div></div>
+    <div class="row" id="sched-chained"><div class="field"><label for="edit-after">Starts After Task</label><select id="edit-after"></select></div><div class="field"><label for="edit-duration">Duration (Days)</label><input id="edit-duration" type="number" min="1" value="14"></div></div>
+    <div class="field"><label><input id="edit-in-month" type="checkbox"> Include in <span id="active-month-label"></span></label></div>
+    <button class="btn-full" onclick="saveTask()">Save Changes</button>
+    <button class="btn-full btn-danger" id="delete-task-btn" onclick="deleteTask()">Delete Item</button>
+  </div></div>
+
+  <div class="backdrop" id="cat-modal"><div class="sheet"><div class="sheet-header"><h2>Manage Categories &amp; Family</h2><button class="close-btn" onclick="closeModal('cat-modal')">&times;</button></div><div id="cat-list-container"></div><div class="field"><label for="new-cat-name">Add New Category or Family Member</label><input id="new-cat-name" type="text" placeholder="Name"></div><div class="field"><label>Pick Color</label><div class="swatches" id="new-cat-swatches"></div></div><button class="btn-full" onclick="addCategory()">+ Add Category</button></div></div>
+
+  <div class="backdrop" id="month-picker-modal"><div class="sheet"><div class="sheet-header"><h2>Pick Focus for <span id="picker-month-title"></span></h2><button class="close-btn" onclick="closeModal('month-picker-modal')">&times;</button></div><div id="month-picker-list"></div><button class="btn-full" onclick="closeModal('month-picker-modal');render()">Done</button></div></div>
+
+  <div class="backdrop" id="md-modal"><div class="sheet"><div class="sheet-header"><h2>Markdown Import &amp; Export</h2><button class="close-btn" onclick="closeModal('md-modal')">&times;</button></div><div class="row"><button class="btn-full" onclick="downloadMdFile()">Download .md</button><label class="btn-full" style="display:grid;place-items:center"><input type="file" accept=".md,text/markdown,text/plain" onchange="uploadMdFile(event)" hidden>Upload .md</label></div><div class="field" style="margin-top:12px"><label for="md-textarea">Markdown Content</label><textarea id="md-textarea"></textarea></div><button class="btn-full" onclick="importFromTextarea()">Import &amp; Replace</button></div></div>
+
+<script>
+const PALETTE = ['#3B82F6','#10B981','#8B5CF6','#F59E0B','#EC4899','#06B6D4','#F97316','#6366F1'];
+const STORAGE_KEY = 'yeartrack_data_v1';
+const TODAY = new Date();
+const YEAR = TODAY.getFullYear();
+const MONTH_KEY = YEAR + '-' + String(TODAY.getMonth()+1).padStart(2,'0');
+let newCatColor = PALETTE[3];
+
+function defaultState() {
+  const m = String(TODAY.getMonth()+1).padStart(2,'0');
+  return { selectedCategory:'all', activeTab:'yearly', ganttZoom:'year', collapsedCats:{},
+    categories:[{id:'cat-prof',name:'Professional',color:'#3B82F6'},{id:'cat-pers',name:'Personal',color:'#10B981'},{id:'cat-fam',name:'Family',color:'#8B5CF6'}],
+    tasks:[
+      {id:'t-1',categoryId:'cat-prof',parentId:null,title:'Launch New Portfolio',progress:35,scheduleMode:'deadline',deadline:YEAR+'-08-30',startDate:'',endDate:'',afterTaskId:'',durationDays:14,months:[]},
+      {id:'t-2',categoryId:'cat-prof',parentId:'t-1',title:'Audit past projects',progress:70,scheduleMode:'deadline',deadline:YEAR+'-'+m+'-20',startDate:'',endDate:'',afterTaskId:'',durationDays:10,months:[MONTH_KEY]},
+      {id:'t-3',categoryId:'cat-prof',parentId:'t-1',title:'Write 3 case studies',progress:0,scheduleMode:'chained',deadline:'',startDate:'',endDate:'',afterTaskId:'t-2',durationDays:21,months:[]},
+      {id:'t-4',categoryId:'cat-pers',parentId:null,title:'Plan Family Summer Trip',progress:25,scheduleMode:'deadline',deadline:YEAR+'-06-15',startDate:'',endDate:'',afterTaskId:'',durationDays:14,months:[]},
+      {id:'t-5',categoryId:'cat-pers',parentId:'t-4',title:'Book flight tickets',progress:20,scheduleMode:'deadline',deadline:YEAR+'-'+m+'-24',startDate:'',endDate:'',afterTaskId:'',durationDays:7,months:[MONTH_KEY]},
+      {id:'t-6',categoryId:'cat-fam',parentId:null,title:'Swim Lessons',progress:0,scheduleMode:'range',deadline:'',startDate:YEAR+'-05-01',endDate:YEAR+'-07-31',afterTaskId:'',durationDays:30,months:[]}
+    ]};
+}
+function loadState(){ try { const raw=localStorage.getItem(STORAGE_KEY); if(raw) return JSON.parse(raw); } catch(e) {} return defaultState(); }
+let state=loadState();
+function saveState(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => {
+    if(m === '&') return '&amp;';
+    if(m === '<') return '&lt;';
+    if(m === '>') return '&gt;';
+    if(m === '"') return '&quot;';
+    return '&#39;';
+  });
+}
+function parseDate(str){ if(!str) return null; const p=str.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function addDays(date,n){ const d=new Date(date); d.setDate(d.getDate()+n); return d; }
+function formatDate(str){ const d=parseDate(str); return d ? d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) : ''; }
+function monthName(key){ const [y,m]=key.split('-').map(Number); return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}); }
+function resolveTaskDates(task,visited=new Set()){
+  if(visited.has(task.id)) return {type:'unscheduled'}; visited.add(task.id);
+  if(task.scheduleMode==='range'&&task.startDate&&task.endDate){ const s=parseDate(task.startDate),e=parseDate(task.endDate); return {type:'bar',start:s,end:e>=s?e:s}; }
+  if(task.scheduleMode==='deadline'&&task.deadline){ const d=parseDate(task.deadline); return {type:'diamond',date:d,start:addDays(d,-10),end:d}; }
+  if(task.scheduleMode==='chained'&&task.afterTaskId){ const prev=state.tasks.find(t=>t.id===task.afterTaskId); if(prev){ const r=resolveTaskDates(prev,visited); const anchor=r.end||r.date; if(anchor){ const s=addDays(anchor,1),e=addDays(s,Math.max(1,Number(task.durationDays)||14)); return {type:'bar',start:s,end:e,chained:true}; } } }
+  return {type:'unscheduled'};
+}
+function getProgress(task){ const children=state.tasks.filter(t=>t.parentId===task.id); if(!children.length) return Number(task.progress)||0; return Math.round(children.reduce((n,t)=>n+getProgress(t),0)/children.length); }
+function filteredCats(){ return state.selectedCategory==='all'?state.categories:state.categories.filter(c=>c.id===state.selectedCategory); }
+
+function renderPills(){
+  let h='<button class="pill '+(state.selectedCategory==='all'?'active':'')+'" data-action="select-category" data-id="all">All</button>';
+  state.categories.forEach(c=>h+='<button class="pill '+(state.selectedCategory===c.id?'active':'')+'" data-action="select-category" data-id="'+escapeHtml(c.id)+'"><span class="dot" style="background:'+c.color+'"></span>'+escapeHtml(c.name)+'</button>');
+  h+='<button class="pill" data-action="open-category-manager">Manage</button>'; document.getElementById('category-pills').innerHTML=h;
+}
+function selectCategory(id){ state.selectedCategory=id; saveState(); render(); }
+function render(){
+  renderPills();
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.activeTab));
+  const main=document.getElementById('app-main');
+  if(state.activeTab==='yearly') main.innerHTML=renderYearly();
+  else if(state.activeTab==='monthly') main.innerHTML=renderMonthly();
+  else if(state.activeTab==='gantt') main.innerHTML=renderGantt();
+  else openCatModal();
+}
+function scheduleBadge(task){ const r=resolveTaskDates(task); if(r.type==='diamond') return 'Deadline: '+formatDate(task.deadline); if(r.type==='bar') return (r.chained?'After previous: ':'')+r.start.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' - '+r.end.toLocaleDateString('en-US',{month:'short',day:'numeric'}); return 'Yearly direction'; }
+function renderYearly(){
+  let h='<div class="toolbar"><div><h2>'+YEAR+' Yearly Roadmap</h2><div class="meta">Tap an item to edit it</div></div></div>';
+  filteredCats().forEach(cat=>{ const goals=state.tasks.filter(t=>t.categoryId===cat.id&&!t.parentId); h+='<section class="cat-card"><div class="cat-header" data-action="toggle-category" data-id="'+escapeHtml(cat.id)+'"><div class="cat-left"><span class="dot" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+' <span class="meta">'+goals.length+'</span></div><span>'+ (state.collapsedCats[cat.id]?'&#9662;':'&#9652;')+'</span></div>'; if(!state.collapsedCats[cat.id]){ h+='<div class="cat-body">'; if(!goals.length) h+='<div class="empty">No resolutions yet</div>'; goals.forEach(g=>{ const pct=getProgress(g); h+='<div class="goal" data-action="edit-task" data-id="'+escapeHtml(g.id)+'"><div class="goal-row"><div><div class="goal-title">'+escapeHtml(g.title)+'</div><div class="badges"><span class="badge">'+scheduleBadge(g)+'</span>'+((g.months||[]).includes(MONTH_KEY)?'<span class="badge">This month</span>':'')+'</div></div><span class="pct">'+pct+'%</span></div><div class="progress"><i style="width:'+pct+'%;background:'+cat.color+'"></i></div>'; const subs=state.tasks.filter(t=>t.parentId===g.id); if(subs.length){h+='<div class="subs">';subs.forEach(s=>{const sp=getProgress(s);h+='<div class="sub" data-action="edit-task" data-id="'+escapeHtml(s.id)+'"><div class="sub-row"><span>'+escapeHtml(s.title)+'</span><span>'+sp+'%</span></div><div class="sub-meta">'+scheduleBadge(s)+((s.months||[]).includes(MONTH_KEY)?' · This month':'')+'</div></div>';});h+='</div>'; } h+='</div>'; }); h+='</div>'; } h+='</section>'; }); return h;
+}
+function toggleCat(id){ state.collapsedCats[id]=!state.collapsedCats[id]; saveState(); render(); }
+function renderMonthly(){
+  const items=state.tasks.filter(t=>(t.months||[]).includes(MONTH_KEY)); let h='<div class="toolbar"><div><h2>'+monthName(MONTH_KEY)+' Focus</h2><div class="meta">'+items.length+' active</div></div><button class="icon-btn" data-action="open-month-picker">Pick Items</button></div>'; if(!items.length) return h+'<div class="cat-card"><div class="empty">No items selected for this month.<br><button class="icon-btn" style="margin-top:10px" data-action="open-month-picker">Choose items</button></div></div>'; filteredCats().forEach(cat=>{const its=items.filter(t=>t.categoryId===cat.id);if(!its.length)return;h+='<section class="cat-card"><div class="cat-header"><div class="cat-left"><span class="dot" style="background:'+cat.color+'"></span>'+escapeHtml(cat.name)+'</div></div><div class="cat-body">';const parents=its.filter(t=>!t.parentId);parents.forEach(g=>{const pct=getProgress(g);h+='<div class="goal" data-action="edit-task" data-id="'+escapeHtml(g.id)+'"><div class="goal-row"><div><div class="goal-title">'+escapeHtml(g.title)+'</div><div class="badges"><span class="badge">'+scheduleBadge(g)+'</span></div></div><span class="pct">'+pct+'%</span></div>';const children=its.filter(t=>t.parentId===g.id);if(children.length){h+='<div class="subs">';children.forEach(s=>{h+='<div class="sub" data-action="edit-task" data-id="'+escapeHtml(s.id)+'"><div class="sub-row"><span>'+escapeHtml(s.title)+'</span><span>'+getProgress(s)+'%</span></div><div class="sub-meta">'+scheduleBadge(s)+'</div></div>';});h+='</div>';}h+='</div>';});its.filter(t=>t.parentId&&!parents.some(g=>g.id===t.parentId)).forEach(t=>{const parent=state.tasks.find(p=>p.id===t.parentId);h+='<div class="goal monthly-orphan" data-action="edit-task" data-id="'+escapeHtml(t.id)+'">'+(parent?'<div class="meta">From: '+escapeHtml(parent.title)+'</div>':'')+'<div class="goal-row"><div><div class="goal-title">'+escapeHtml(t.title)+'</div><div class="badges"><span class="badge">'+scheduleBadge(t)+'</span></div></div><span class="pct">'+getProgress(t)+'%</span></div></div>';});h+='</div></section>';}); return h;
+}
+function renderGantt(){
+  const month=state.ganttZoom==='month'; const start=month?new Date(YEAR,TODAY.getMonth(),1):new Date(YEAR,0,1),end=month?new Date(YEAR,TODAY.getMonth()+1,0):new Date(YEAR,11,31); const total=end-start; const cols=month?['Week 1','Week 2','Week 3','Week 4','Week 5']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  let h='<div class="toolbar"><h2>'+ (month?monthName(MONTH_KEY):YEAR+' Yearly')+' Gantt</h2><div><button class="icon-btn" data-action="set-zoom" data-zoom="year">Year</button> <button class="icon-btn" data-action="set-zoom" data-zoom="month">Month</button></div></div><div class="gantt"><div class="gantt-canvas '+(month?'month':'')+'"><div class="gantt-head" style="grid-template-columns:'+('1fr '.repeat(cols.length)).trim()+'">'+cols.map(c=>'<div class="gantt-label">'+c+'</div>').join('')+'</div>'; const todayPct=Math.max(0,Math.min(100,(TODAY-start)/total*100)); h+='<div class="today-line" style="left:'+todayPct+'%"></div>'; const uns=[];
+  filteredCats().forEach(cat=>{let tasks=state.tasks.filter(t=>t.categoryId===cat.id);if(month)tasks=tasks.filter(t=>(t.months||[]).includes(MONTH_KEY));if(!tasks.length)return;h+='<div class="lane-title"><span>'+escapeHtml(cat.name)+'</span></div>';tasks.forEach(task=>{const r=resolveTaskDates(task);if(r.type==='unscheduled'){uns.push(task);return;}const pct=getProgress(task);if(r.type==='diamond'){const pos=(r.date-start)/total*100;if(month&&(pos<0||pos>100))return;h+='<div class="gantt-row" data-action="edit-task" data-id="'+escapeHtml(task.id)+'"><div class="diamond" style="left:'+Math.max(2,Math.min(98,pos))+'%;background:'+cat.color+'" title="'+escapeHtml(task.title)+'"></div><span style="margin-left:'+Math.max(4,Math.min(94,pos))+ '%;font-size:11px">'+escapeHtml(task.title)+' · '+pct+'%</span></div>';}else{const s=(r.start-start)/total*100,e=(r.end-start)/total*100;if(month&&(e<0||s>100))return;const left=Math.max(0,s),width=Math.max(5,Math.min(100-left,e-left));h+='<div class="gantt-row" data-action="edit-task" data-id="'+escapeHtml(task.id)+'"><div class="gantt-bar" style="left:'+left+'%;width:'+width+'%;background:'+cat.color+'1A"><i class="bar-fill" style="width:'+pct+'%;background:'+cat.color+'"></i><span class="bar-label">'+escapeHtml(task.title)+' · '+pct+'%</span></div></div>';}});}); h+='</div>'; if(uns.length){h+='<div class="unscheduled">Unscheduled <div>'+uns.map(t=>'<span class="chip" data-action="edit-task" data-id="'+escapeHtml(t.id)+'">'+escapeHtml(t.title)+'</span>').join('')+'</div></div>'; } h+='</div>'; return h;
+}
+function setZoom(z){state.ganttZoom=z;saveState();render();}
+
+function openTaskEditor(taskId){
+  const isNew=!taskId; const task=isNew?{id:'t-'+Date.now(),categoryId:state.selectedCategory==='all'?(state.categories[0]?.id||''):state.selectedCategory,parentId:null,title:'',progress:0,scheduleMode:'unscheduled',deadline:'',startDate:'',endDate:'',afterTaskId:'',durationDays:14,months:state.activeTab==='monthly'?[MONTH_KEY]:[]}:state.tasks.find(t=>t.id===taskId); if(!task)return;
+  document.getElementById('task-modal-title').textContent=isNew?'Add Resolution / Step':'Edit Resolution / Step'; document.getElementById('edit-task-id').value=isNew?'':task.id; document.getElementById('edit-title').value=task.title; document.getElementById('edit-progress').value=task.progress||0; document.getElementById('progress-label').textContent=(task.progress||0)+'%'; document.getElementById('edit-schedule-mode').value=task.scheduleMode||'unscheduled'; document.getElementById('edit-deadline').value=task.deadline||''; document.getElementById('edit-start').value=task.startDate||''; document.getElementById('edit-end').value=task.endDate||''; document.getElementById('edit-duration').value=task.durationDays||14; document.getElementById('edit-in-month').checked=(task.months||[]).includes(MONTH_KEY); document.getElementById('active-month-label').textContent=monthName(MONTH_KEY); document.getElementById('delete-task-btn').style.display=isNew?'none':'block';
+  const catSel=document.getElementById('edit-category'); catSel.innerHTML=state.categories.map(c=>'<option value="'+c.id+'">'+escapeHtml(c.name)+'</option>').join(''); catSel.value=task.categoryId; populateParentDropdown(task.parentId||'',task.id); populateAfterDropdown(task.afterTaskId||'',task.id); toggleScheduleFields(); document.getElementById('task-modal').classList.add('open');
+}
+function populateParentDropdown(selected,selfId){const cat=document.getElementById('edit-category').value,sel=document.getElementById('edit-parent');const opts=state.tasks.filter(t=>t.categoryId===cat&&!t.parentId&&t.id!==selfId);sel.innerHTML='<option value="">None (Top-Level Goal)</option>'+opts.map(t=>'<option value="'+t.id+'">'+escapeHtml(t.title)+'</option>').join(''); if(selected)sel.value=selected;}
+function populateAfterDropdown(selected,selfId){const sel=document.getElementById('edit-after');sel.innerHTML='<option value="">Select prerequisite</option>'+state.tasks.filter(t=>t.id!==selfId).map(t=>'<option value="'+t.id+'">'+escapeHtml(t.title)+'</option>').join('');if(selected)sel.value=selected;}
+function toggleScheduleFields(){const m=document.getElementById('edit-schedule-mode').value;document.getElementById('sched-deadline').style.display=m==='deadline'?'block':'none';document.getElementById('sched-range').style.display=m==='range'?'grid':'none';document.getElementById('sched-chained').style.display=m==='chained'?'grid':'none';}
+function saveTask(){const id=document.getElementById('edit-task-id').value,title=document.getElementById('edit-title').value.trim();if(!title)return alert('Please enter a title.');const existing=id?state.tasks.find(t=>t.id===id):null;let months=existing?(existing.months||[]).slice():[];const checked=document.getElementById('edit-in-month').checked;if(checked&&!months.includes(MONTH_KEY))months.push(MONTH_KEY);if(!checked)months=months.filter(m=>m!==MONTH_KEY);const payload={id:id||'t-'+Date.now(),categoryId:document.getElementById('edit-category').value,parentId:document.getElementById('edit-parent').value||null,title,progress:Number(document.getElementById('edit-progress').value)||0,scheduleMode:document.getElementById('edit-schedule-mode').value,deadline:document.getElementById('edit-deadline').value,startDate:document.getElementById('edit-start').value,endDate:document.getElementById('edit-end').value,afterTaskId:document.getElementById('edit-after').value,durationDays:Number(document.getElementById('edit-duration').value)||14,months};if(existing)Object.assign(existing,payload);else state.tasks.push(payload);saveState();closeModal('task-modal');render();}
+function deleteTask(){const id=document.getElementById('edit-task-id').value;if(!id)return;if(!confirm('Delete this item and its sub-steps?'))return;state.tasks=state.tasks.filter(t=>t.id!==id&&t.parentId!==id);saveState();closeModal('task-modal');render();}
+
+function openCatModal(){renderCatManager();document.getElementById('cat-modal').classList.add('open');}
+function renderCatManager(){const box=document.getElementById('cat-list-container');box.innerHTML=state.categories.map(c=>'<div class="manage-row"><input value="'+escapeHtml(c.name)+'" data-category-name="'+escapeHtml(c.id)+'"><input type="color" value="'+c.color+'" data-category-color="'+escapeHtml(c.id)+'" aria-label="Category color">'+(state.categories.length>1?'<button data-action="remove-category" data-id="'+escapeHtml(c.id)+'">Remove</button>':'<span></span>')+'</div>').join('');document.getElementById('new-cat-swatches').innerHTML=PALETTE.map(c=>'<button class="swatch '+(c===newCatColor?'selected':'')+'" style="background:'+c+'" data-action="select-category-color" data-color="'+c+'" aria-label="Select color"></button>').join('');}
+function selectNewCatColor(c){newCatColor=c;renderCatManager();}
+function updateCatColor(id,color){const c=state.categories.find(x=>x.id===id);if(c){c.color=color;saveState();render();renderCatManager();}}
+function renameCat(id,name){const c=state.categories.find(x=>x.id===id);if(c&&name.trim()){c.name=name.trim();saveState();render();}}
+function addCategory(){const input=document.getElementById('new-cat-name'),name=input.value.trim();if(!name)return;state.categories.push({id:'cat-'+Date.now(),name,color:newCatColor});input.value='';saveState();renderCatManager();render();}
+function removeCat(id){if(!confirm('Delete this category and all of its goals?'))return;state.categories=state.categories.filter(c=>c.id!==id);state.tasks=state.tasks.filter(t=>t.categoryId!==id);if(state.selectedCategory===id)state.selectedCategory='all';saveState();renderCatManager();render();}
+
+function openMonthPicker(){document.getElementById('picker-month-title').textContent=monthName(MONTH_KEY);let h='';state.categories.forEach(cat=>{const goals=state.tasks.filter(t=>t.categoryId===cat.id&&!t.parentId);if(!goals.length)return;h+='<h3 style="font-size:13px;margin:14px 0 5px"><span class="dot" style="background:'+cat.color+';display:inline-block;margin-right:6px"></span>'+escapeHtml(cat.name)+'</h3>';goals.forEach(g=>{h+='<label class="picker-row"><span>'+escapeHtml(g.title)+'</span><input type="checkbox" data-task-month="'+escapeHtml(g.id)+'" '+((g.months||[]).includes(MONTH_KEY)?'checked':'')+'></label>';state.tasks.filter(s=>s.parentId===g.id).forEach(s=>h+='<label class="picker-row" style="padding-left:16px"><span>'+escapeHtml(s.title)+'</span><input type="checkbox" data-task-month="'+escapeHtml(s.id)+'" '+((s.months||[]).includes(MONTH_KEY)?'checked':'')+'></label>');});});document.getElementById('month-picker-list').innerHTML=h||'<div class="empty">Add a yearly resolution first</div>';document.getElementById('month-picker-modal').classList.add('open');}
+function toggleMonth(id,checked){const t=state.tasks.find(x=>x.id===id);if(!t)return;t.months=t.months||[];if(checked&&!t.months.includes(MONTH_KEY))t.months.push(MONTH_KEY);if(!checked)t.months=t.months.filter(m=>m!==MONTH_KEY);saveState();render();}
+
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function exportMarkdown(){const lines=[];state.categories.forEach(cat=>{lines.push('# '+cat.name);state.tasks.filter(t=>t.categoryId===cat.id&&!t.parentId).forEach(g=>{lines.push('- '+g.title);state.tasks.filter(t=>t.parentId===g.id).forEach(s=>lines.push('  - '+s.title));});lines.push('');});lines.push('<!-- yeartrack-meta '+JSON.stringify({categories:state.categories,tasks:state.tasks})+' -->');return lines.join('\n').trim();}
+function openMdModal(){document.getElementById('md-textarea').value=exportMarkdown();document.getElementById('md-modal').classList.add('open');}
+function downloadMdFile(){const blob=new Blob([exportMarkdown()],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='yeartrack-'+YEAR+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);}
+function uploadMdFile(event){const file=event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=e=>{document.getElementById('md-textarea').value=String(e.target.result);};reader.readAsText(file);}
+function importFromTextarea(){parseMarkdown(document.getElementById('md-textarea').value);closeModal('md-modal');render();}
+function parseMarkdown(raw){const metaMatch=raw.match(/<!-- yeartrack-meta ([\s\S]*?) -->/);let saved=null;if(metaMatch){try{saved=JSON.parse(metaMatch[1]);}catch(e){}}const oldCats=saved?.categories||state.categories,oldTasks=saved?.tasks||state.tasks;const body=raw.replace(/<!-- yeartrack-meta [\s\S]*? -->/g,'');let cats=[],tasks=[],cat=null,parent=null,colorIndex=0;body.split(/\r?\n/).forEach(line=>{if(!line.trim())return;let m=line.match(/^#\s+(.+)$/);if(m){const name=m[1].trim(),old=oldCats.find(c=>c.name.toLowerCase()===name.toLowerCase());cat=old?{...old,name}:{id:'cat-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name,color:PALETTE[colorIndex++%PALETTE.length]};cats.push(cat);parent=null;return;}m=line.match(/^\s{2,}-\s+(.+)$/)||line.match(/^\t-\s+(.+)$/);if(m&&cat&&parent){const title=m[1].trim(),old=oldTasks.find(t=>t.title.toLowerCase()===title.toLowerCase()&&t.categoryId===cat.id&&t.parentId===parent.id);const sub=old?{...old,title}:{id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),categoryId:cat.id,parentId:parent.id,title,progress:0,scheduleMode:'unscheduled',deadline:'',startDate:'',endDate:'',afterTaskId:'',durationDays:14,months:[]};tasks.push(sub);return;}m=line.match(/^\s*-\s+(.+)$/);if(m){if(!cat){cat={id:'cat-general',name:'General',color:PALETTE[0]};cats.push(cat);}const title=m[1].trim(),old=oldTasks.find(t=>t.title.toLowerCase()===title.toLowerCase()&&t.categoryId===cat.id&&!t.parentId);parent=old?{...old,title}:{id:'t-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),categoryId:cat.id,parentId:null,title,progress:0,scheduleMode:'unscheduled',deadline:'',startDate:'',endDate:'',afterTaskId:'',durationDays:14,months:[]};tasks.push(parent);}});if(cats.length){state.categories=cats;state.tasks=tasks;if(state.selectedCategory!=='all'&&!cats.some(c=>c.id===state.selectedCategory))state.selectedCategory='all';saveState();}}
+
+document.addEventListener('click', event => {
+  const control = event.target.closest('[data-action]');
+  if(!control) return;
+  const action = control.dataset.action;
+  if(action === 'select-category') selectCategory(control.dataset.id);
+  if(action === 'open-category-manager') openCatModal();
+  if(action === 'toggle-category') toggleCat(control.dataset.id);
+  if(action === 'edit-task') openTaskEditor(control.dataset.id);
+  if(action === 'open-month-picker') openMonthPicker();
+  if(action === 'set-zoom') setZoom(control.dataset.zoom);
+  if(action === 'select-category-color') selectNewCatColor(control.dataset.color);
+  if(action === 'remove-category') removeCat(control.dataset.id);
+});
+document.addEventListener('change', event => {
+  const control = event.target;
+  if(control.matches('[data-task-month]')) toggleMonth(control.dataset.taskMonth, control.checked);
+  if(control.matches('[data-category-name]')) renameCat(control.dataset.categoryName, control.value);
+  if(control.matches('[data-category-color]')) updateCatColor(control.dataset.categoryColor, control.value);
+});
+
+document.querySelectorAll('.nav-item').forEach(button => {
+  button.addEventListener('click', () => {
+    state.activeTab = button.dataset.tab;
+    if(state.activeTab === 'manage') {
+      openCatModal();
+      return;
+    }
+    saveState();
+    render();
+  });
+});
+document.getElementById('add-btn').addEventListener('click', () => openTaskEditor());
+document.getElementById('md-btn').addEventListener('click', openMdModal);
+document.querySelectorAll('.backdrop').forEach(backdrop => {
+  backdrop.addEventListener('click', event => {
+    if(event.target === backdrop) closeModal(backdrop.id);
+  });
+});
+render();
+</script>
+</body>
+</html>
