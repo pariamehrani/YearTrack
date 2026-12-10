@@ -70,6 +70,8 @@
     .bar-label { position:relative; z-index:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .diamond { position:absolute; width:14px; height:14px; transform:translateX(-50%) rotate(45deg); border:2px solid white; border-radius:3px; z-index:3; }
     .today-line { position:absolute; top:0; bottom:0; width:2px; background:var(--today); z-index:4; pointer-events:none; }
+    .dependency-layer { position:absolute; top:0; left:0; z-index:5; pointer-events:none; overflow:visible; }
+    .dependency-arrow { fill:none; stroke:#69766d; stroke-width:1.75; stroke-linejoin:round; }
     .unscheduled { padding:10px 12px; background:var(--surface-2); font-size:12px; }
     .chip { display:inline-block; margin:4px 5px 0 0; background:white; border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-weight:700; cursor:pointer; }
     .empty { text-align:center; color:var(--muted); padding:38px 14px; }
@@ -201,7 +203,7 @@ function render(){
   const main=document.getElementById('app-main');
   if(state.activeTab==='yearly') main.innerHTML=renderYearly();
   else if(state.activeTab==='monthly') main.innerHTML=renderMonthly();
-  else if(state.activeTab==='gantt') main.innerHTML=renderGantt();
+  else if(state.activeTab==='gantt'){ main.innerHTML=renderGantt(); drawDependencyArrows(); }
   else openCatModal();
 }
 function scheduleBadge(task){ const r=resolveTaskDates(task); if(r.type==='diamond') return 'Deadline: '+formatDate(task.deadline); if(r.type==='bar') return (r.chained?'After previous: ':'')+r.start.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' - '+r.end.toLocaleDateString('en-US',{month:'short',day:'numeric'}); return 'Yearly direction'; }
@@ -217,6 +219,42 @@ function renderGantt(){
   const month=state.ganttZoom==='month'; const start=month?new Date(YEAR,TODAY.getMonth(),1):new Date(YEAR,0,1),end=month?new Date(YEAR,TODAY.getMonth()+1,0):new Date(YEAR,11,31); const total=end-start; const cols=month?['Week 1','Week 2','Week 3','Week 4','Week 5']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   let h='<div class="toolbar"><h2>'+ (month?monthName(MONTH_KEY):YEAR+' Yearly')+' Gantt</h2><div><button class="icon-btn" data-action="set-zoom" data-zoom="year">Year</button> <button class="icon-btn" data-action="set-zoom" data-zoom="month">Month</button></div></div><div class="gantt"><div class="gantt-canvas '+(month?'month':'')+'"><div class="gantt-head" style="grid-template-columns:'+('1fr '.repeat(cols.length)).trim()+'">'+cols.map(c=>'<div class="gantt-label">'+c+'</div>').join('')+'</div>'; const todayPct=Math.max(0,Math.min(100,(TODAY-start)/total*100)); h+='<div class="today-line" style="left:'+todayPct+'%"></div>'; const uns=[];
   filteredCats().forEach(cat=>{let tasks=state.tasks.filter(t=>t.categoryId===cat.id);if(month)tasks=tasks.filter(t=>(t.months||[]).includes(MONTH_KEY));if(!tasks.length)return;h+='<div class="lane-title"><span>'+escapeHtml(cat.name)+'</span></div>';tasks.forEach(task=>{const r=resolveTaskDates(task);if(r.type==='unscheduled'){uns.push(task);return;}const pct=getProgress(task);if(r.type==='diamond'){const pos=(r.date-start)/total*100;if(month&&(pos<0||pos>100))return;h+='<div class="gantt-row" data-action="edit-task" data-id="'+escapeHtml(task.id)+'"><div class="diamond" style="left:'+Math.max(2,Math.min(98,pos))+'%;background:'+cat.color+'" title="'+escapeHtml(task.title)+'"></div><span style="margin-left:'+Math.max(4,Math.min(94,pos))+ '%;font-size:11px">'+escapeHtml(task.title)+' · '+pct+'%</span></div>';}else{const s=(r.start-start)/total*100,e=(r.end-start)/total*100;if(month&&(e<0||s>100))return;const left=Math.max(0,s),width=Math.max(5,Math.min(100-left,e-left));h+='<div class="gantt-row" data-action="edit-task" data-id="'+escapeHtml(task.id)+'"><div class="gantt-bar" style="left:'+left+'%;width:'+width+'%;background:'+cat.color+'1A"><i class="bar-fill" style="width:'+pct+'%;background:'+cat.color+'"></i><span class="bar-label">'+escapeHtml(task.title)+' · '+pct+'%</span></div></div>';}});}); h+='</div>'; if(uns.length){h+='<div class="unscheduled">Unscheduled <div>'+uns.map(t=>'<span class="chip" data-action="edit-task" data-id="'+escapeHtml(t.id)+'">'+escapeHtml(t.title)+'</span>').join('')+'</div></div>'; } h+='</div>'; return h;
+}
+function drawDependencyArrows(){
+  const canvas=document.querySelector('.gantt-canvas');
+  if(!canvas)return;
+  canvas.querySelector('.dependency-layer')?.remove();
+  const rows=new Map([...canvas.querySelectorAll('.gantt-row[data-id]')].map(row=>[row.dataset.id,row]));
+  const width=canvas.scrollWidth,height=canvas.scrollHeight;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.classList.add('dependency-layer');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('width',width);
+  svg.setAttribute('height',height);
+  svg.setAttribute('viewBox','0 0 '+width+' '+height);
+  svg.innerHTML='<defs><marker id="dependency-arrowhead" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="#69766d"></path></marker></defs>';
+  canvas.appendChild(svg);
+  const svgRect=svg.getBoundingClientRect();
+  state.tasks.forEach(task=>{
+    if(task.scheduleMode!=='chained'||!task.afterTaskId)return;
+    const sourceRow=rows.get(task.afterTaskId),targetRow=rows.get(task.id);
+    if(!sourceRow||!targetRow)return;
+    const source=sourceRow.querySelector('.gantt-bar, .diamond');
+    const target=targetRow.querySelector('.gantt-bar, .diamond');
+    if(!source||!target)return;
+    const sourceRect=source.getBoundingClientRect(),targetRect=target.getBoundingClientRect();
+    const sourceIsMilestone=source.classList.contains('diamond'),targetIsMilestone=target.classList.contains('diamond');
+    const x1=(sourceIsMilestone?sourceRect.left+sourceRect.width/2:sourceRect.right)-svgRect.left;
+    const y1=sourceRow.getBoundingClientRect().top+sourceRow.offsetHeight/2-svgRect.top;
+    const x2=(targetIsMilestone?targetRect.left+targetRect.width/2:targetRect.left)-svgRect.left;
+    const y2=targetRow.getBoundingClientRect().top+targetRow.offsetHeight/2-svgRect.top;
+    const midX=x2>x1?x1+(x2-x1)/2:Math.max(x1,x2)+12;
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('class','dependency-arrow');
+    path.setAttribute('d','M '+x1+' '+y1+' H '+midX+' V '+y2+' H '+x2);
+    path.setAttribute('marker-end','url(#dependency-arrowhead)');
+    svg.appendChild(path);
+  });
 }
 function setZoom(z){state.ganttZoom=z;saveState();render();}
 
@@ -280,6 +318,9 @@ document.querySelectorAll('.nav-item').forEach(button => {
     saveState();
     render();
   });
+});
+window.addEventListener('resize', () => {
+  if(state.activeTab === 'gantt') drawDependencyArrows();
 });
 document.getElementById('add-btn').addEventListener('click', () => openTaskEditor());
 document.getElementById('md-btn').addEventListener('click', openMdModal);
